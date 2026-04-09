@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VoiceSheet — Speak & Create Excel</title>
+    <meta name="description" content="Create Excel spreadsheets by speaking. Tap a column, speak your data, auto-advances to next row.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="bg-grid"></div>
+    <div class="bg-glow bg-glow-1"></div>
+    <div class="bg-glow bg-glow-2"></div>
+
+    <!-- Header -->
+    <header class="header">
+        <div class="logo">
+            <div class="logo-icon">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="url(#lg)" stroke-width="2">
+                    <rect x="3" y="3" width="18" height="18" rx="3"/>
+                    <line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/>
+                    <line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/>
+                    <defs><linearGradient id="lg" x1="0" y1="0" x2="24" y2="24"><stop stop-color="#a78bfa"/><stop offset="1" stop-color="#06b6d4"/></linearGradient></defs>
+                </svg>
+            </div>
+            <span class="logo-text">VoiceSheet</span>
+            <span class="logo-badge">AI</span>
+        </div>
+        <div class="header-right">
+            <select class="lang-chip" id="lang-select" title="Language">
+                <option value="en-US">🌐 EN-US</option>
+                <option value="en-GB">🌐 EN-UK</option>
+                <option value="hi-IN">🌐 HI-IN</option>
+                <option value="es-ES">🌐 ES</option>
+                <option value="fr-FR">🌐 FR</option>
+                <option value="de-DE">🌐 DE</option>
+                <option value="ja-JP">🌐 JA</option>
+                <option value="zh-CN">🌐 ZH</option>
+            </select>
+            <div class="stat-chip"><span id="stat-cols">0</span> Cols</div>
+            <div class="stat-chip"><span id="stat-rows">0</span> Rows</div>
+        </div>
+    </header>
+
+    <main class="main">
+
+        <!-- STEP 1: Add Columns -->
+        <section class="card">
+            <div class="card-head">
+                <div class="step-badge">1</div>
+                <h2>Add Columns</h2>
+            </div>
+            <p class="card-desc">Type column names and press Enter. These become your Excel headers.</p>
+            <div class="col-input-row">
+                <input type="text" class="col-input" id="col-input" placeholder="e.g. Student Name" maxlength="50" autocomplete="off">
+                <button class="btn-add" id="add-col-btn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                    Add
+                </button>
+            </div>
+            <div class="col-chips" id="col-chips"></div>
+        </section>
+
+        <!-- STEP 2: Spreadsheet (columns clickable + voice) -->
+        <section class="card" id="sheet-card" style="display:none;">
+            <div class="card-head">
+                <div class="step-badge">2</div>
+                <h2>Your Spreadsheet</h2>
+                <span class="card-head-sub">Tap a column header to speak into it</span>
+            </div>
+
+            <!-- Active Column Indicator -->
+            <div class="active-col-bar" id="active-col-bar" style="display:none;">
+                <div class="active-col-info">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+                    Speaking into: <strong id="active-col-name"></strong> — Row <strong id="active-row-num"></strong>
+                </div>
+                <button class="mic-inline" id="mic-btn" title="Tap to speak">
+                    <svg class="mi" id="mic-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+                        <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                        <line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/>
+                    </svg>
+                    <svg class="mi hidden" id="stop-icon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                        <rect x="6" y="6" width="12" height="12" rx="2"/>
+                    </svg>
+                    <span id="mic-label">Speak</span>
+                </button>
+                <button class="btn-deselect" id="deselect-btn" title="Deselect column">✕</button>
+            </div>
+
+            <!-- Live hearing -->
+            <div class="live-box hidden" id="live-box">
+                <span class="live-dot"></span>
+                <span class="live-text" id="live-text">Listening...</span>
+            </div>
+
+            <!-- Table -->
+            <div class="table-wrap" id="table-wrap">
+                <table class="data-table" id="data-table">
+                    <thead id="t-head"></thead>
+                    <tbody id="t-body"></tbody>
+                </table>
+            </div>
+
+            <!-- Row controls -->
+            <div class="table-footer">
+                <button class="btn-action" id="add-row-btn">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                    Add Row
+                </button>
+                <button class="btn-action" id="del-row-btn">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-2 14H7L5 6"/></svg>
+                    Delete Last Row
+                </button>
+                <button class="btn-action btn-danger-action" id="clear-btn">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-2 14H7L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+                    Clear All
+                </button>
+                <div class="table-footer-right">
+                    <span class="edit-hint">Click cells to edit · Tab to move</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- STEP 3: Download -->
+        <section class="card" id="dl-card" style="display:none;">
+            <div class="card-head">
+                <div class="step-badge green">3</div>
+                <h2>Download Excel</h2>
+            </div>
+            <div class="download-row">
+                <div class="title-group">
+                    <label class="small-label">Sheet Title</label>
+                    <input type="text" class="title-input" id="sheet-title" value="VoiceSheet Export">
+                </div>
+                <button class="download-btn" id="download-btn">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    Download .xlsx
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Toast -->
+    <div class="toast" id="toast"><span id="toast-text"></span></div>
+
+    <!-- No Speech -->
+    <div class="modal-overlay" id="no-speech-modal" style="display:none;">
+        <div class="modal"><h2>⚠️ Browser Not Supported</h2><p>Use <strong>Chrome</strong> or <strong>Edge</strong> for speech recognition.</p></div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
